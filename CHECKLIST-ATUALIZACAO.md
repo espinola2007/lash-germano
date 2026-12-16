@@ -1,5 +1,20 @@
 # Checklist de atualização — Lash Germano
 
+## Resultado final da publicação (prevalece sobre registros históricos)
+
+- [x] Raiz correta em Production, Previews Base e prévia da branch; configurações salvas e confirmadas.
+- [x] Wrangler preview compatível e bloco previews declarado com D1 separado.
+- [x] Testes locais/build/auditoria/E2E aprovados; check Cloudflare da prévia aprovado.
+- [x] Backup completo de produção realizado, hash conferido e restauração validada.
+- [x] PR #1 mesclado com check aprovado, merge 2241130.
+- [x] Build e deploy automáticos de produção aprovados; versão funcional 45b85b8d publicada.
+- [x] Comparação completa de configurações, fotografias e reservas antes/depois aprovada.
+- [x] Smoke tests desktop/mobile de produção somente leitura aprovados, sem erros inesperados.
+- [x] Nenhuma migração de produção, alteração de preços, reserva fictícia ou mensagem WhatsApp real.
+- [x] Relatório final e evidências atualizados fora das áreas de dados sensíveis.
+
+Pendências de cobertura, sem falha crítica identificada: comparação pixel a pixel/fontes externas e login com senha real de produção não executados. Entradas pendentes abaixo são registros históricos de etapas anteriores, não o status final acima.
+
 ## Correção do diretório de build
 
 - [x] Comparar manifests/lockfiles e identificar raiz atualizada versus cópia histórica `atelier-cilios/`.

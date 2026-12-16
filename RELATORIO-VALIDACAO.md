@@ -1,5 +1,26 @@
 # Relatório de validação — Lash Germano
 
+## Publicação concluída e verificada — 16/12/2026
+
+**Site:** https://lash-germano.agendalash.workers.dev/
+
+- PR funcional: https://github.com/espinola2007/lash-germano/pull/1, mesclado após check aprovado; commit de merge `2241130796bf599ec218d137997de3f281c8a2bf`, em 16/12/2026 às 17:23:16 UTC.
+- Check da prévia `23c490f7-0ea5-49bf-90dd-2b184f78d4ce`: SUCCESS em 39s no commit `612b95c`.
+- Build de produção `5040ba38-67b6-4ec7-87f0-35f18fdebb3d`: SUCCESS; publicação feita automaticamente pela integração Cloudflare, sem deploy manual duplicado.
+- Versão funcional publicada: `45b85b8d-ebf0-4083-962f-83613489ad16`, ativa em 16/12/2026 às 17:24:18 UTC. Versão anterior para rollback: `40794bea-0be4-495f-907a-3730ef865c09`.
+- Comparação imediatamente antes/depois via SELECT ordenado: settings completos, IDs/MIME/bytes das imagens e todas as reservas permaneceram idênticos. Comparação da API pública confirmou catálogo, nomes, preços, fotos, contato, expediente, dias e durações preservados; somente o novo campo revision pode ser acrescentado à resposta por compatibilidade. Nenhuma escrita em dados de negócio de produção foi feita nesta validação.
+- Smoke test headless de produção exclusivamente GET/HEAD: desktop e mobile aprovados, imagens carregadas, catálogo/formulário funcionando, tela de login administrativo disponível e sessão anônima corretamente não autenticada. Zero erros inesperados de console/JavaScript/rede e zero operações de escrita. Não houve login com senha real, criação de reservas ou envio de WhatsApp em produção.
+- Capturas privadas fora do Git: `test-results/production-readonly/desktop-home.png`, `desktop-booking.png`, `mobile-home.png`, `mobile-booking.png` no clone integrado.
+- Backup SQL completo continua em pasta separada, com manifesto SHA-256 e restauração validada. Snapshots privados antes/depois também estão nessa pasta, nunca no repositório. Nenhuma migração de produção foi necessária. O novo D1 de prévia contém apenas o schema; secrets aleatórios de base e da prévia específica foram configurados separadamente dos secrets de produção. API da prévia retornou HTTP 200 após configurá-los.
+
+Situação: atualização funcional publicada e preservação dos dados comprovada. Limites: fontes externas são bloqueadas nos testes visuais automatizados; não há comparação pixel a pixel nem autenticação com credencial real de produção. Atualizações documentais posteriores não alteram o código funcional da versão identificada acima. Os registros históricos abaixo mostram o percurso, incluindo falhas que já foram resolvidas.
+
+## Deploy de prévia — configuração adicional exigida
+
+Build `f6c23860-15c8-4363-baf9-3e3aa6a7df9e` confirmou Root directory `/`, Wrangler 4.173.0, auditoria zero e build aprovado (1.578 módulos). O log final mostrou o erro real: ausência de bloco `previews` em `wrangler.jsonc`. A configuração foi adicionada no commit `612b95c` com DB próprio `lash-germano-preview-db` (não produção), criado vazio e inicializado somente com schema.sql. O binding DB de produção continua com o mesmo identificador. Nenhuma migração foi executada no D1 de produção.
+
+Secrets exclusivos e aleatórios foram configurados na base das prévias via stdin, sem publicar valores no código. A tentativa de aplicá-los à prévia existente antes do primeiro deploy foi recusada pelo Wrangler por ausência de deployment; não modificou secrets de produção. O primeiro build válido deve concluir antes dessa configuração individual. Check automático do commit `612b95c` identificado: build `23c490f7-0ea5-49bf-90dd-2b184f78d4ce`, em andamento neste registro. Nenhum merge foi feito com check pendente.
+
 ## Correção remota de Previews Base confirmada
 
 A conexão com a janela nativa foi restabelecida após a usuária restaurá-la. Na seção Builds, Production já apresentava Root directory `/`; Previews Base ainda apresentava `/atelier-cilios`. Foi alterado **somente** Root directory de Previews Base para `/` e acionado Save. Após recarregar a página, Production continuou `/` com `npx wrangler deploy`, e Previews Base persistiu `/` com `npx wrangler preview`. Secrets, bindings, token de build e opções de segurança não foram modificados. É necessário validar o novo check no PR antes de merge/deploy.
