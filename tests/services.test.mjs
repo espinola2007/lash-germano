@@ -1,0 +1,10 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validCatalog, MAX_SERVICES, SERVICE_ID } from '../shared/services.ts';
+const old = { id:'modelo-1',name:'Glow',application:90,maintenance:70,image:'/uploads/existing' };
+const fresh = { id:'servico-12345678-1234-4321-8123-123456789abc',name:'Novo',application:120,maintenance:80,image:null };
+test('preserva imagens e permite editar preço e nome',()=>assert.equal(validCatalog([{...old,name:'Glow novo',application:99.5,maintenance:75}],[old]),true));
+test('adiciona, remove e reordena serviços',()=>{assert.equal(validCatalog([fresh,old],[old]),true);assert.equal(validCatalog([fresh],[old,fresh]),true);assert.equal(validCatalog([],[old]),true);});
+test('rejeita identificador inválido ou duplicado',()=>{assert.equal(validCatalog([old,old],[old]),false);assert.equal(validCatalog([{...fresh,id:'../bad'}],[old]),false);});
+test('rejeita foto arbitrária, trocada ou desatualizada',()=>{assert.equal(validCatalog([{...fresh,image:old.image}],[old]),false);assert.equal(validCatalog([{...old,image:null}],[old]),false);});
+test('limite e compatibilidade de identificadores',()=>{assert.equal(validCatalog(Array(MAX_SERVICES+1).fill(fresh),[]),false);for(let i=1;i<=7;i++)assert.equal(SERVICE_ID.test('modelo-'+i),true);assert.equal(SERVICE_ID.test(fresh.id),true);});

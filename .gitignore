@@ -3,3 +3,8 @@ dist/
 .env
 server/data/
 *.log
+
+.dev.vars
+.dev.vars.*
+.wrangler/
+test-results/

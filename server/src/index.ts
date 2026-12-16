@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import sharp from 'sharp';
 import { z } from 'zod';
+import { MAX_SERVICES, SERVICE_ID, validCatalog } from '../../shared/services.js';
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -28,9 +29,9 @@ const slugNames = ['Brasileiro 3D', 'Fox Eyes', 'Sirena', 'Glow', 'Glamour', 'Ef
 const application = [90, 95, 85, 100, 90, 120, 100];
 const maintenance = [70, 70, 65, 75, 70, 80, 75];
 type Service = { id: string; name: string; application: number; maintenance: number; image: string | null };
-type Config = { studioName: string; tagline: string; whatsapp: string; days: number[]; startTime: string; endTime: string; interval: number; blockedDates: string[]; services: Service[] };
-const defaults: Config = { studioName: 'Lash Germano', tagline: 'Seu olhar, sua essência.', whatsapp: '', days: [1, 2, 3, 4, 5, 6], startTime: '09:00', endTime: '18:00', interval: 60, blockedDates: [], services: slugNames.map((name, i) => ({ id: `modelo-${i + 1}`, name, application: application[i], maintenance: maintenance[i], image: null })) };
-let config: Config = existsSync(dbFile) ? JSON.parse(readFileSync(dbFile, 'utf8')) as Config : defaults;
+type Config = { studioName: string; tagline: string; whatsapp: string; days: number[]; startTime: string; endTime: string; interval: number; applicationMinutes: number; maintenanceMinutes: number; blockedDates: string[]; services: Service[] };
+const defaults: Config = { studioName: 'Lash Germano', tagline: 'Seu olhar, sua essência.', whatsapp: '', days: [1, 2, 3, 4, 5, 6], startTime: '09:00', endTime: '18:00', interval: 60, applicationMinutes: 120, maintenanceMinutes: 60, blockedDates: [], services: slugNames.map((name, i) => ({ id: `modelo-${i + 1}`, name, application: application[i], maintenance: maintenance[i], image: null })) };
+let config: Config = existsSync(dbFile) ? { ...defaults, ...JSON.parse(readFileSync(dbFile, 'utf8')) as Partial<Config> } : defaults;
 function save() { const tmp = `${dbFile}.${process.pid}.tmp`; writeFileSync(tmp, JSON.stringify(config, null, 2), { mode: 0o600 }); renameSync(tmp, dbFile); }
 if (!existsSync(dbFile)) save();
 const app = express();
@@ -38,7 +39,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', false); // Se houver proxy, configure o servidor web conscientemente antes de alterar.
 app.use(helmet({ contentSecurityPolicy: isProd ? { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: [] } } : false, crossOriginResourcePolicy: { policy: 'same-origin' } }));
 app.use(cors({ origin, credentials: true }));
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '64kb' }));
 const cookieName = isProd ? '__Host-atelier_admin' : 'atelier_admin';
 const sessions = new Map<string, number>();
 const SESSION_MS = 8 * 60 * 60 * 1000;
@@ -76,14 +77,14 @@ app.post('/api/admin/login', loginLimiter, (req, res) => {
 });
 app.post('/api/admin/logout', admin, (req, res) => { const tok = getSession(req); if (tok) sessions.delete(tok); res.clearCookie(cookieName, { httpOnly: true, secure: isProd, sameSite: 'strict', path: '/' }); res.json({ ok: true }); });
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-const serviceInput = z.object({ id: z.string(), name: z.string().trim().min(2).max(80), application: z.number().min(0).max(100000), maintenance: z.number().min(0).max(100000), image: z.string().nullable() });
-const configInput = z.object({ studioName: z.string().trim().min(2).max(80), tagline: z.string().trim().max(160), whatsapp: z.string().regex(/^(|[1-9][0-9]{9,14})$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7), startTime: time, endTime: time, interval: z.number().int().min(15).max(240), blockedDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(365), services: z.array(serviceInput).length(7) }).strict();
+const serviceInput = z.object({ id: z.string().regex(SERVICE_ID), name: z.string().trim().min(2).max(80), application: z.number().min(0).max(100000), maintenance: z.number().min(0).max(100000), image: z.string().nullable() });
+const configInput = z.object({ studioName: z.string().trim().min(2).max(80), tagline: z.string().trim().max(160), whatsapp: z.string().regex(/^(|[1-9][0-9]{9,14})$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7), startTime: time, endTime: time, interval: z.number().int().min(15).max(240), applicationMinutes: z.number().int().min(15).max(480), maintenanceMinutes: z.number().int().min(15).max(480), blockedDates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(365), services: z.array(serviceInput).max(MAX_SERVICES) }).strict();
 app.put('/api/admin/config', admin, (req, res) => {
   const parsed = configInput.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: 'Confira os campos e os valores.', issues: parsed.error.flatten() }); return; }
   const next = parsed.data;
   if (next.startTime >= next.endTime || new Set(next.days).size !== next.days.length || new Set(next.blockedDates).size !== next.blockedDates.length) { res.status(400).json({ error: 'Horarios ou datas invalidos.' }); return; }
-  if (next.services.some((s, i) => s.id !== defaults.services[i].id || s.image !== config.services[i].image)) { res.status(400).json({ error: 'O identificador e a imagem so podem ser alterados pelo upload.' }); return; }
+  if (!validCatalog(next.services, config.services)) { res.status(400).json({ error: 'O identificador e a imagem so podem ser alterados pelo upload.' }); return; }
   config = next; save(); res.json(config);
 });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 }, fileFilter: (_req, file, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) });

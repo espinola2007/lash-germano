@@ -1,0 +1,118 @@
+# Relatório de validação — Lash Germano
+
+## Publicação autorizada — 16/12/2026
+
+A usuária autorizou expressamente backup, commit, push, PR, merge, deploy e rollback. Nesta rodada, build aprovado (5,25s), 11/11 unitários, auditoria zero e E2E/reinício aprovados novamente no clone integrado. `git fetch` confirmou origin/main ainda em `739d1f7`, sem commits divergentes.
+
+Backup completo D1 realizado por `wrangler d1 export lash-germano-db --remote --output <arquivo privado>` antes de qualquer escrita em produção. Arquivo fora do Git: `C:\Users\vitoria\Downloads\lash-germano-backup-producao\2026-12-16\lash-germano-db.sql`. Manifesto privado acompanha data UTC e SHA-256. Restauração SQLite em memória e `PRAGMA integrity_check` aprovados; referências de fotografias conferidas. Nenhum conteúdo do backup foi incorporado ao repositório.
+
+Schema remoto consultado somente por SELECT: `calendar_blocks` e índice já existem; sua restrição CHECK(start < end) é compatível. **Nenhuma migração é necessária.** O campo revision permanece no JSON e usa zero para dados anteriores. Contagens remotas conferiram com o backup. Worker anterior para rollback: `40794bea-0be4-495f-907a-3730ef865c09`; bindings de DB/assets e nomes dos secrets conferidos com o projeto, sem alterações de credenciais. O commit do código remoto anterior não pôde ser identificado pelo histórico de versões; a branch base original é `739d1f7`.
+
+GitHub: acesso administrativo à conta/repositório confirmado por credencial já registrada no Git Credential Manager; workflows e hooks consultados sem entradas. O histórico do Worker mostra publicações anteriores por Wrangler/painel. Mesmo sem workflow identificado, o merge é tratado como ponto de publicação: todos os preparativos e backup foram concluídos antes dele. Ainda faltam commit, push, PR/checks, merge, deploy e comparação pós-publicação no momento deste registro.
+
+## Retomada de 16/12/2026 — evidências adicionais
+
+Esta seção atualiza as limitações históricas descritas abaixo, sem apagar os resultados anteriores.
+
+- O usuário confirmou build, 11/11 unitários e auditoria zero após a última interrupção.
+- Playwright 1.66.0 e Chromium já estavam instalados; não foi necessário reinstalá-los.
+- `npm.cmd run test:e2e:local` passou com Chromium headless, desktop 1440×1000 e mobile 390×844, usando porta 8799 e D1 criado exclusivamente em `test-results/isolated-d1-*`.
+- A suíte agora inicia/encerra seu próprio Worker, rejeita URL diferente de `http://127.0.0.1:8799`, testa se a porta está livre e utiliza senha/segredo fictícios. Não usa ou restaura o banco local principal. Nenhuma reserva de outra sessão é excluída. O diretório temporário é preservado em área ignorada para diagnóstico.
+- Todas as requisições externas de páginas, pop-ups e novas abas são interceptadas no contexto do navegador. A mensagem wa.me foi conferida com cliente fictício, serviço, preço e horário; nenhuma comunicação foi enviada. Fontes externas também são substituídas por resposta local vazia: isso limita a comparação tipográfica exata.
+- UI validada: criar serviço, nome/preços simultâneos, adicionar/substituir/remover fotografia, persistir após reload, remover serviço e impedir encaminhamento do serviço removido; aplicação/manutenção, início alterado, término manual e retorno automático, duração configurada de 90 e 120 minutos, bloco manual 18–19, consecutivos 14–16/16–18, rejeição de sobreposição e liberação das 16h após remover o segundo bloco.
+- API/D1: duas configurações simultâneas com mesma revisão resultaram 200/409; upload versus preço e exclusão de foto versus configuração resultaram 200/409; duas reservas sobrepostas simultâneas resultaram 201/409. Não houve dupla gravação.
+- Conflito na interface mostrou mensagem de outra sessão e preservou o subtítulo ainda não salvo. Não há mesclagem automática de rascunhos; a administradora precisa reconciliar seus campos com a versão atual antes de reaplicar.
+- Correção adicional: foto exige `If-Match` com revisão da aba; sem isso uma aba antiga podia apagar fotografia mais recente. PUT verifica revisão antes de validar catálogo desatualizado. A comparação e escrita permanecem na mesma instrução SQL condicional (`ON CONFLICT ... WHERE revision = ?`), portanto são atômicas no D1.
+- Calendário usa o dia do estabelecimento para escolher o mês inicial. Teste navega pela diferença de meses/anos e confirmou exatamente 05/01/2027.
+- Reinício do Worker com o mesmo D1 exclusivo preservou integralmente configuração e reserva manual. Resultado: `Persistência após reiniciar Worker: APROVADA`.
+- Sem erros inesperados de console/JavaScript ou falhas de rede local na execução aprovada; respostas 409 provocadas pelos cenários de conflito são esperadas.
+- Capturas inspecionadas: `test-results/e2e-local/desktop-booking.png`, `desktop-admin.png`, `mobile-home.png`, `mobile-admin.png`. Tons, composição e imagens existentes preservados. Captura full-page pode mostrar barras fixas sobre o conteúdo; não é comparação pixel a pixel com o original.
+
+### Integração Git preparada
+
+Clone separado: `C:\Users\vitoria\Downloads\lash-germano-git`. Branch: `feat/gerenciamento-servicos-agenda`, baseada no histórico original e commit `739d1f7` (Adicionar agenda administrativa da Sophia). A pasta ZIP continua preservada.
+
+Foram revisados os diffs de Worker, cliente, CSS, schema, Express legado, dependências e ignore. Integração usa lista explícita de arquivos; não copia assets existentes, duplicatas `atelier-cilios/`, ZIPs, credenciais, banco principal, node_modules ou evidências. `wrangler.jsonc` é idêntico em conteúdo ao original e foi mantido. A diferença substancial de CSS são dez linhas do editor de serviços; não há troca de cores/fontes. Demais arquivos com diferenças apenas de terminação de linha foram mantidos no clone. `npm.cmd ci` passou no clone: 276 pacotes adicionados, auditoria zero.
+
+### Migração, backup e rollback
+
+Comparado ao schema do repositório, faltam nele a tabela `calendar_blocks` e seu índice. O Worker original já a consulta: é necessário verificar a existência em produção após autorização. Se ausente, aplicar somente os dois `CREATE ... IF NOT EXISTS` após backup. A revisão é um campo dentro do JSON de settings, com valor padrão zero para registros antigos; não requer ALTER TABLE nem recriação. IDs antigos e caminhos de imagem são preservados.
+
+Após autorização: exportar D1 completo (incluindo BLOBs), registrar contagens e versão atual do Worker, guardar backup restrito, confirmar bindings sem trocar database_id, aplicar apenas a criação de tabela/índice se necessária, publicar e fazer verificações não destrutivas. Rollback prioritário é reativar a versão anterior do Worker; não restaurar backup de dados indiscriminadamente se houver reservas novas após publicação. Restaurar dados somente com comparação e autorização específica.
+
+### Limites que continuam pendentes
+
+- Comparação visual pixel a pixel com execução do commit original e fontes remotas reais não foi realizada.
+- Cobertura não equivale a todas as combinações de navegador/dispositivo. Não existe mesclagem automática de rascunhos após conflito; a interface conserva os campos e pede recarregamento, exigindo reconciliação manual das edições desejadas.
+- Express legado não implementa agenda do Worker e não é o alvo de publicação. Não considerar `npm run dev` substituto do teste Cloudflare.
+- Backup remoto, inspeção de schema remoto, migração, push, merge e deploy aguardam autorização. Nenhuma dessas ações foi executada.
+
+### Resultado final na branch integrada
+
+Rodada final no clone: `npm.cmd run build` aprovado (1.578 módulos, 4,05s); `node --experimental-strip-types --test tests/services.test.mjs tests/agenda.test.mjs`: 11/11 aprovados; `npm.cmd audit`: zero vulnerabilidades. `npm.cmd run test:e2e:local`: suíte composta aprovada, seguida de reinício com persistência aprovada, data 05/01/2027, zero erros inesperados de console e zero requisições locais falhas. Não contar cada asserção da suíte como teste independente.
+
+Também passaram: cancelamento de remoção, bloqueio de encaminhamento após preço mudar em outra sessão, manutenção do preço 77 ainda não salvo ao remover foto, configuração antiga persistida como `{}` sem revisão, rejeição de nome vazio/preço negativo/51 serviços, upload inválido 415 e acima de 1,5 MB 413, anônimo 401 e Origin inválida 403. Captura adicional `test-results/e2e-local/mobile-booking.png` registrada no clone.
+
+Falhas intermediárias registradas: o runner usava `Response.ok()` em vez da propriedade `ok` do fetch; uma mensagem do serviço removido era substituída pelo efeito do React antes da leitura do seletor. As duas causas foram corrigidas no teste; as regras do produto não foram relaxadas. A suíte final tem 0 falhas. Não houve reinstalação de Chromium nem mudança estética nesta retomada.
+
+Diff revisado: 8 arquivos previamente versionados alterados e 9 arquivos novos (documentos, shared e testes). `git diff --check` sem erros; `git check-ignore` confirmou exclusão de `.dev.vars`, `.wrangler/`, node_modules e test-results. Não foi criado commit e não houve push. Avisos de depreciação do Multer 1.x e node-domexception continuam na instalação; a auditoria não reporta vulnerabilidades nesta resolução. Multer pertence ao Express legado, não ao Worker publicado.
+
+Situação: validação funcional local principal e integração Git aprovadas, com limites visuais explícitos acima. Publicação depende de revisão/autorização da usuária e verificação do schema real com backup autorizado. Não declarar produção validada a partir destes testes locais.
+
+## Resumo executivo
+
+O projeto foi validado apenas no ambiente local. A correção principal foi a sessão administrativa no Worker local: o login retornava sucesso, mas o cookie `Secure` com prefixo `__Host-` não era reenviado em `http://127.0.0.1`. Em HTTPS de produção a proteção permanece inalterada. Também foram adicionados testes da regra de agenda e atualizadas dependências vulneráveis. Não houve acesso ou escrita em produção, deploy, push, merge, nem envio de WhatsApp.
+
+## Problemas encontrados e correções
+
+| Situação | Causa | Correção | Status |
+|---|---|---|---|
+| Sessão local perdida após login | Cookie de sessão sempre era `Secure`/`__Host-`, incompatível com o endpoint HTTP local | Em HTTPS mantém `__Host-lash_admin` + `Secure`; em HTTP local usa `lash_admin` sem `Secure` | Concluído |
+| Cobertura insuficiente da regra de consecutividade | Havia apenas teste de cálculo do término | Adicionada `timeRangesOverlap` e teste que permite 12–14, 16–17 e 16–18 contra 14–16, e rejeita quatro sobreposições | Concluído |
+| Vulnerabilidades altas | `zod@3`, `sharp@0.33` e cadeia de desenvolvimento do Wrangler | Atualizados `zod@4.6.7`, `sharp@0.35.6` e `wrangler@4.173.0` | Concluído; auditoria final sem achados |
+
+## Arquivos modificados
+
+- `shared/agenda.ts`: função reutilizável de sobreposição com intervalos semiabertos.
+- `client/src/main.tsx`: disponibilidade pública usa a regra compartilhada.
+- `cloudflare-worker.ts`: cookie seguro em HTTPS e cookie próprio para desenvolvimento HTTP local.
+- `tests/agenda.test.mjs`: cenário de consecutividade/sobreposição.
+- `package.json` e `package-lock.json`: atualizações de segurança.
+- `CHECKLIST-ATUALIZACAO.md` e este relatório.
+
+## Evidências e comandos executados
+
+| Verificação | Resultado |
+|---|---|
+| `node --experimental-strip-types --test tests/services.test.mjs tests/agenda.test.mjs` | 11 aprovados, 0 falhas |
+| `npm.cmd run build` | TypeScript e Vite aprovados; 1.578 módulos transformados |
+| `npx.cmd wrangler d1 execute lash-germano-db --local --file=./schema.sql` | 6 comandos executados no D1 local |
+| `npx.cmd wrangler dev --local --ip 127.0.0.1 --port 8787` | Worker iniciou com D1, assets e segredos locais |
+| Teste HTTP local de sessão | login 200, sessão autenticada, logout 200, sessão final `false` |
+| Teste HTTP local de agenda | consecutivos 201/201; sobreposição 409; fora do expediente 400; blocos removidos depois |
+| `npm.cmd audit --omit=dev --json` após atualizações | 0 vulnerabilidades de produção |
+| Auditoria completa após atualizar Wrangler | 0 vulnerabilidades |
+
+Os testes de endpoints também confirmaram: acesso administrativo anônimo 401, `Origin` incorreta 403, configuração inválida 400 e tentativa de upload inválida 400. A página pública abriu no Chrome local e exibiu catálogo, preços e formulário. Nenhuma ação chegou ao botão de WhatsApp.
+
+## Segurança
+
+As vulnerabilidades inicialmente observadas eram duas altas na produção (`zod` e `sharp`) e três altas na cadeia de desenvolvimento (`wrangler`/`miniflare`/`ws`). Todas foram eliminadas na auditoria final. O aviso do npm sobre scripts de instalação de `esbuild` e `workerd` foi apenas informativo; nenhum script adicional foi aprovado manualmente.
+
+## Limitações e pendências
+
+- A automação visual foi interrompida ao detectar interação manual no Chrome. Restam testes manuais de responsividade desktop/mobile, fluxo completo de agendamento, edição visual da agenda, fotos e concorrência de abas administrativas.
+- A pasta fornecida não contém `.git`; não foi possível produzir `git status`, diff, branch ou comparar com o remoto. É necessário localizar/clonar o repositório antes da publicação.
+- O servidor Express em `server/` é legado; os testes de integração foram feitos no Worker indicado pelo projeto.
+
+## Banco e publicação
+
+Não é necessária migração para estas alterações de código/dependências. O `schema.sql` local usa somente `CREATE ... IF NOT EXISTS`; antes de qualquer publicação, verificar se `calendar_blocks` existe no D1 de produção. Não executar esse schema remotamente sem backup e autorização.
+
+Plano seguro de publicação: (1) obter um clone Git válido e criar branch; (2) conferir diff e garantir que `.dev.vars`, `.wrangler/`, banco local e dados não entrem no commit; (3) fazer backup do D1; (4) verificar necessidade de aplicar o schema de forma não destrutiva; (5) executar testes, build e auditoria novamente; (6) solicitar autorização para push e deploy; (7) após deploy, fazer somente verificações HTTP não destrutivas.
+
+Rollback: manter o commit/artefato anterior e o backup D1; se o Worker falhar, restaurar a versão anterior do Worker. Como não há migração destrutiva prevista, o rollback do código não deve exigir reversão de dados.
+
+## Classificação final
+
+O núcleo técnico local está concluído e validado. A publicação está pendente de autorização explícita, repositório Git válido, backup e checagens visuais manuais remanescentes.
