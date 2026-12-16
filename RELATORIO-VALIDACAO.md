@@ -4,6 +4,8 @@
 
 A conexão com a janela nativa foi restabelecida após a usuária restaurá-la. Na seção Builds, Production já apresentava Root directory `/`; Previews Base ainda apresentava `/atelier-cilios`. Foi alterado **somente** Root directory de Previews Base para `/` e acionado Save. Após recarregar a página, Production continuou `/` com `npx wrangler deploy`, e Previews Base persistiu `/` com `npx wrangler preview`. Secrets, bindings, token de build e opções de segurança não foram modificados. É necessário validar o novo check no PR antes de merge/deploy.
 
+A prévia já existente `feat/gerenciamento-servicos-agenda` tinha configuração própria, ainda em `/atelier-cilios`, mesmo depois de corrigir a base. Seu Root directory também foi corrigido para `/`, salvo e confirmado após recarregar. Os toggles de builds automáticos e auto-deletion permaneceram ligados; não foi desativado nenhum check. Os scripts da raiz agora selecionam explicitamente `./wrangler.jsonc`; `npm run preview:cloudflare -- --help` confirmou o comando sem publicar. A falta de checks após os pushes iniciais não foi tratada como aprovação; foi detectada antes da correção da prévia específica.
+
 ## Investigação do diretório de build (retomada após PR #1)
 
 Comparação real dos manifests/lockfiles v3: raiz possui sharp 0.35.6, zod 4.6.7 e Wrangler 4.173.0; `atelier-cilios/` possui sharp 0.33.5 e zod 3.25.76, sem Wrangler declarado ou resolvido no seu lockfile. Ambas resolvem Vite 6.4.6 e Multer 1.4.5-lts.2. O aviso Multer aparece nas duas instalações, portanto sozinho não explica a divergência da auditoria. As funcionalidades novas (catálogo até 50 itens, shared/agenda, revision/If-Match e testes) estão na raiz. Não existe `atelier-cilios/wrangler.jsonc`.
