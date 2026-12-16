@@ -11,7 +11,8 @@
     "test:e2e:local": "node tests/run-e2e.mjs",
     "start": "tsx server/src/index.ts",
     "build:cloudflare": "tsc --noEmit -p client/tsconfig.json && vite build",
-    "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy"
+    "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy --config ./wrangler.jsonc",
+    "preview:cloudflare": "wrangler preview --config ./wrangler.jsonc"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",

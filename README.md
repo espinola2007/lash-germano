@@ -20,6 +20,10 @@ O lockfile da raiz fixa a resolução validada do Wrangler em 4.173.0,
 compatível com `preview`. Não instale as dependências de `atelier-cilios/`
 para publicar este Worker. Não copie nem recrie D1, secrets ou bindings.
 
+Para execução manual na raiz, `npm run preview:cloudflare` e
+`npm run deploy:cloudflare` selecionam explicitamente `./wrangler.jsonc`.
+Esses comandos publicam na Cloudflare; os testes locais não os executam.
+
 O diretório de build é uma configuração do serviço Workers Builds no painel,
 não uma opção de `wrangler.jsonc`:
 [referência Cloudflare](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
