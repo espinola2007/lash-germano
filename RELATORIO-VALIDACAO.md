@@ -1,5 +1,32 @@
 # Relatório de validação — Lash Germano
 
+## Investigação do diretório de build (retomada após PR #1)
+
+Comparação real dos manifests/lockfiles v3: raiz possui sharp 0.35.6, zod 4.6.7 e Wrangler 4.173.0; `atelier-cilios/` possui sharp 0.33.5 e zod 3.25.76, sem Wrangler declarado ou resolvido no seu lockfile. Ambas resolvem Vite 6.4.6 e Multer 1.4.5-lts.2. O aviso Multer aparece nas duas instalações, portanto sozinho não explica a divergência da auditoria. As funcionalidades novas (catálogo até 50 itens, shared/agenda, revision/If-Match e testes) estão na raiz. Não existe `atelier-cilios/wrangler.jsonc`.
+
+`npm audit --prefix atelier-cilios --json` reproduziu **2 dependências com severidade alta**: sharp (advisories GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c e GHSA-wq5f-xc86-pv6w) e zod (GHSA-mrhx-c7xc-m3w5). Elas já estão atualizadas no lockfile da raiz. A pasta antiga foi preservada, sem reinstalação ou atualização indiscriminada.
+
+`npx --no-install wrangler --version` na raiz confirmou 4.173.0; `wrangler preview --help` reconheceu o comando. A pasta antiga não fixa versão do CLI: um npx em instalação limpa pode buscar outra versão; a versão efetivamente usada pelo build remoto precisa ser lida nas linhas do deploy. Não atribuir a falha ao Node 24.22.1 ou a um comando inexistente sem essas linhas.
+
+Dados fornecidos pela usuária e leitura do painel confirmaram build #2df4eb99 em `/atelier-cilios`, compilando a cópia histórica em vez da raiz validada. A falha exata do deploy ainda requer as linhas finais do log; o diretório errado já está comprovado. A decisão é corrigir Root directory para `/` em produção e nas prévias existentes, mantendo comandos de build/deploy, Worker, D1 e secrets. Não é necessário reorganizar o repositório. READMEs da raiz e da cópia histórica agora indicam a origem correta.
+
+Referências: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ e https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/. Root directory é configurado no serviço Builds, não no arquivo Wrangler; prévias existentes podem ter configuração própria.
+
+Bloqueio operacional confirmado nesta retomada: GET da configuração Builds retorna HTTP 403 usando OAuth Wrangler. O acesso browser integrado está indisponível; a leitura pela janela nativa encontrou o painel, mas cliques falharam repetidamente com `window bounds changed`. Nenhuma configuração foi salva pela automação. A usuária recebeu orientação específica para Settings → Builds → Build configuration → Edit. Não houve merge, deploy, migração ou desativação de checks.
+
+Revalidação na raiz destinada à Cloudflare: `npm ci` adicionou 276 pacotes e auditou 277; `npm run build` aprovou TypeScript/Vite (1.578 módulos, 4,66s); 11/11 unitários aprovados; `npm audit` sem vulnerabilidades; E2E e persistência após reiniciar Worker isolado aprovados, zero erros inesperados de console/rede. Assim, os resultados diferentes da Cloudflare são consistentes com o uso do lockfile histórico, não com uma falha da auditoria da raiz. A correção remota de Root directory ainda não foi confirmada.
+
+## Estado mais recente da publicação
+
+- Commit funcional: `2d17192ea525d11767823a86f33a212ec6772444`, enviado à branch `feat/gerenciamento-servicos-agenda`.
+- Pull request: https://github.com/espinola2007/lash-germano/pull/1.
+- Backup de produção concluído e validado (registro abaixo). Nenhuma migração é necessária.
+- Check automático identificado após o push: `Workers Builds: lash-germano`, build `2df4eb99-7dcb-4596-98ec-e2df76f2660e`, resultado **failure** em 32s. O GitHub não retornou o erro detalhado no check. Não há workflow GitHub Actions nem hook listado, mas há integração Cloudflare por aplicativo; portanto a ausência de workflows não significa ausência de builds automáticos.
+- Merge suspenso até corrigir e aprovar esse check. Não foi realizado merge, deploy ou rollback; a versão anterior continua sendo a referência de produção.
+- `wrangler auth token --json` foi usado com o token apenas em memória para consultar os logs pela API oficial. O endpoint de Builds retornou HTTP 403. Não foram alteradas permissões ou proteções para contornar a falha. A usuária recebeu o link do build e pedido das linhas finais do erro, sem credenciais, para permitir o diagnóstico.
+- O CLI GitHub portátil foi obtido do repositório oficial em diretório temporário. A credencial GitHub já existente é lida pelo gerenciador oficial, nunca incorporada ao repositório.
+- Empacotamento `wrangler deploy --dry-run --outdir test-results/deploy-dry-run` aprovado, sem publicação (784,92 KiB, bindings DB/assets corretos). Hash SHA-256 do arquivo SQL reconferido com o manifesto de backup. Últimas atualizações de estado são locais e serão incluídas no próximo commit após resolver o check; não houve push documental adicional que disparasse outro build sem diagnóstico.
+
 ## Publicação autorizada — 16/12/2026
 
 A usuária autorizou expressamente backup, commit, push, PR, merge, deploy e rollback. Nesta rodada, build aprovado (5,25s), 11/11 unitários, auditoria zero e E2E/reinício aprovados novamente no clone integrado. `git fetch` confirmou origin/main ainda em `739d1f7`, sem commits divergentes.

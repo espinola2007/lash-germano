@@ -1,5 +1,17 @@
 # Checklist de atualização — Lash Germano
 
+## Correção do diretório de build
+
+- [x] Comparar manifests/lockfiles e identificar raiz atualizada versus cópia histórica `atelier-cilios/`.
+- [x] Confirmar ausência de wrangler.jsonc e de Wrangler declarado na pasta histórica.
+- [x] Reproduzir as 2 dependências vulneráveis antigas: sharp e zod.
+- [x] Confirmar Wrangler 4.173.0 da raiz e suporte ao comando preview.
+- [x] Confirmar `/atelier-cilios` no build Cloudflare que falhou.
+- [x] Documentar a raiz como origem única da aplicação Cloudflare, preservando a cópia histórica.
+- [ ] Salvar Root directory `/` na configuração remota de produção/prévia (API 403; automação de clique indisponível; intervenção solicitada).
+- [ ] Atualizar a branch e aprovar novo check usando o diretório corrigido.
+- [ ] Merge e publicação após checks aprovados.
+
 ## Publicação autorizada em 16/12/2026
 
 - [x] Autorização expressa recebida para backup, push, PR, merge e deploy.
@@ -9,7 +21,8 @@
 - [x] Backup completo fora do Git concluído e validado por restauração em memória, integridade e referências de imagens.
 - [x] Schema remoto confirmado: não exige migração.
 - [x] Versão anterior do Worker registrada para rollback.
-- [ ] Commit, push, PR, checks e merge.
+- [x] Commit 2d17192, push e PR #1 criados.
+- [ ] Bloqueado: check Cloudflare Builds falhou; logs via OAuth retornam 403. Diagnóstico solicitado à usuária. Merge suspenso.
 - [ ] Deploy e comparação não destrutiva dos dados antes/depois.
 
 ## Atualização em 16/12/2026 (prevalece sobre pendências históricas abaixo)
