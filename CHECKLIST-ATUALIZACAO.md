@@ -8,7 +8,7 @@
 - [x] Confirmar Wrangler 4.173.0 da raiz e suporte ao comando preview.
 - [x] Confirmar `/atelier-cilios` no build Cloudflare que falhou.
 - [x] Documentar a raiz como origem única da aplicação Cloudflare, preservando a cópia histórica.
-- [ ] Salvar Root directory `/` na configuração remota de produção/prévia (API 403; automação de clique indisponível; intervenção solicitada).
+- [x] Root directory remoto conferido: produção já era `/`; Previews Base corrigido de `/atelier-cilios` para `/`, salvo e confirmado após recarregar a página.
 - [ ] Atualizar a branch e aprovar novo check usando o diretório corrigido.
 - [ ] Merge e publicação após checks aprovados.
 
